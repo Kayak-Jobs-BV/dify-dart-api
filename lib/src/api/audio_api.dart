@@ -16,23 +16,26 @@ class AudioApi {
   ///
   /// [filename] must include the audio extension, e.g. `"recording.mp3"`.
   /// Supported formats: mp3, mp4, mpeg, mpga, m4a, wav, webm (max 15 MB).
+  /// [user] identifies the end-user. Omit in proxy mode.
   Future<String> speechToText({
     required Uint8List bytes,
     required String filename,
-    required String user,
+    String? user,
     String mimeType = 'audio/mpeg',
   }) async {
     final httpClient = _client as DifyHttpClient;
+    final token = await httpClient.resolveToken();
     final uri = httpClient.buildUri('/audio-to-text');
     final request = http.MultipartRequest('POST', uri)
-      ..headers['Authorization'] = 'Bearer ${httpClient.apiKey}'
-      ..fields['user'] = user
+      ..headers['Authorization'] = 'Bearer $token'
       ..files.add(http.MultipartFile.fromBytes(
         'file',
         bytes,
         filename: filename,
         contentType: _mediaType(mimeType),
       ));
+
+    if (user != null) request.fields['user'] = user;
 
     final http.StreamedResponse streamed;
     try {
@@ -52,21 +55,23 @@ class AudioApi {
   /// Converts [text] (or a Dify [messageId]) to MP3 audio bytes.
   ///
   /// When both are supplied, [messageId] takes priority.
+  /// [user] identifies the end-user. Omit in proxy mode.
   Future<Uint8List> textToAudio({
-    required String user,
+    String? user,
     String? messageId,
     String? text,
   }) async {
     final httpClient = _client as DifyHttpClient;
+    final token = await httpClient.resolveToken();
     final uri = httpClient.buildUri('/text-to-audio');
     final response = await httpClient.httpClient.post(
       uri,
       headers: {
-        'Authorization': 'Bearer ${httpClient.apiKey}',
+        'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
       body: httpClient.encodeJson({
-        'user': user,
+        if (user != null) 'user': user,
         if (messageId != null) 'message_id': messageId,
         if (text != null) 'text': text,
       }),

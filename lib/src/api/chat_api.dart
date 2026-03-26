@@ -13,11 +13,11 @@ class ChatApi {
 
   /// Sends a chat message and returns the **blocking** (non-streaming) response.
   ///
-  /// Pass [responseMode] as `"blocking"` explicitly or leave it — the method
-  /// always enforces blocking mode.
+  /// [user] identifies the end-user. In proxy mode this field is omitted —
+  /// the proxy injects the user from the JWT claims.
   Future<ChatCompletionResponse> sendMessage({
     required String query,
-    required String user,
+    String? user,
     Map<String, dynamic> inputs = const {},
     String? conversationId,
     List<ChatFile> files = const [],
@@ -43,18 +43,18 @@ class ChatApi {
 
   /// Sends a chat message and returns a **streaming** [Stream] of [ChatEvent]s.
   ///
+  /// [user] identifies the end-user. In proxy mode this field is omitted —
+  /// the proxy injects the user from the JWT claims.
+  ///
   /// ```dart
-  /// final stream = client.chat.sendMessageStream(
-  ///   query: 'Hello!',
-  ///   user: 'user-1',
-  /// );
+  /// final stream = client.chat.sendMessageStream(query: 'Hello!');
   /// await for (final event in stream) {
   ///   if (event is MessageChunkEvent) print(event.answer);
   /// }
   /// ```
   Stream<ChatEvent> sendMessageStream({
     required String query,
-    required String user,
+    String? user,
     Map<String, dynamic> inputs = const {},
     String? conversationId,
     List<ChatFile> files = const [],
@@ -82,19 +82,20 @@ class ChatApi {
   /// Stops an ongoing streaming generation.
   ///
   /// [taskId] is obtained from any [ChatEvent.taskId] during the stream.
+  /// [user] identifies the end-user. Omit in proxy mode.
   Future<void> stopGeneration({
     required String taskId,
-    required String user,
+    String? user,
   }) async {
     await _client.post(
       '/chat-messages/$taskId/stop',
-      body: {'user': user},
+      body: {if (user != null) 'user': user},
     );
   }
 
   Map<String, dynamic> _buildBody({
     required String query,
-    required String user,
+    required String? user,
     required Map<String, dynamic> inputs,
     required String responseMode,
     required List<ChatFile> files,
@@ -105,7 +106,7 @@ class ChatApi {
   }) {
     return {
       'query': query,
-      'user': user,
+      if (user != null) 'user': user,
       'inputs': inputs,
       'response_mode': responseMode,
       if (conversationId != null && conversationId.isNotEmpty)

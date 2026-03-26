@@ -11,31 +11,43 @@ import 'client/http_client.dart';
 
 /// The main entry point for the Dify API client.
 ///
-/// Create a single instance and reuse it across your application:
+/// Create a single instance and reuse it across your application.
 ///
+/// ---
+///
+/// **Direct mode** (calls Dify directly with an API key):
 /// ```dart
 /// final dify = DifyClient(
 ///   baseUrl: 'https://api.dify.ai/v1',
 ///   apiKey: 'your-api-key',
 /// );
-///
-/// // Streaming chat
-/// await for (final event in dify.chat.sendMessageStream(
-///   query: 'Hello!',
-///   user: 'user-1',
-/// )) {
-///   if (event is MessageChunkEvent) print(event.answer);
-/// }
-///
-/// // Don't forget to dispose when done:
-/// dify.close();
 /// ```
+/// ⚠️ Avoid this in Flutter/web apps — the API key is visible to end-users.
+///
+/// ---
+///
+/// **Proxy mode** (routes through your own backend, authenticates with a JWT):
+/// ```dart
+/// // Static token:
+/// final dify = DifyClient.proxy(
+///   baseUrl: 'https://your-proxy.example.com/v1',
+///   jwtToken: 'eyJ...',
+/// );
+///
+/// // Rotating token — recommended for Supabase:
+/// final dify = DifyClient.proxy(
+///   baseUrl: 'https://your-proxy.example.com/v1',
+///   jwtTokenFactory: () async => supabase.auth.currentSession!.accessToken,
+/// );
+/// ```
+///
+/// In proxy mode the `user` field is omitted from all request bodies; your
+/// proxy injects it from the JWT claims.
 class DifyClient {
-  /// Creates a [DifyClient].
+  /// Creates a [DifyClient] that authenticates directly with a Dify API key.
   ///
-  /// - [baseUrl]: Full base URL including `/v1`, e.g. `https://api.dify.ai/v1`.
-  /// - [apiKey]: Your Dify application API key.
-  /// - [httpClient]: Optional custom [http.Client] (useful for testing).
+  /// ⚠️ **Warning**: The API key is embedded in every request and is visible
+  /// to end-users in a Flutter/web app. Use [DifyClient.proxy] for production.
   DifyClient({
     required String baseUrl,
     required String apiKey,
@@ -43,6 +55,22 @@ class DifyClient {
   }) : _raw = DifyHttpClient(
           baseUrl: baseUrl,
           apiKey: apiKey,
+          httpClient: httpClient,
+        );
+
+  /// Creates a [DifyClient] in proxy mode.
+  ///
+  /// Provide either a static [jwtToken] or a [jwtTokenFactory] (recommended
+  /// when the token can rotate, e.g. Supabase).
+  DifyClient.proxy({
+    required String baseUrl,
+    String? jwtToken,
+    JwtTokenFactory? jwtTokenFactory,
+    http.Client? httpClient,
+  }) : _raw = DifyHttpClient.proxy(
+          baseUrl: baseUrl,
+          jwtToken: jwtToken,
+          jwtTokenFactory: jwtTokenFactory,
           httpClient: httpClient,
         );
 

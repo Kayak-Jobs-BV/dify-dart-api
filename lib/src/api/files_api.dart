@@ -16,22 +16,25 @@ class FilesApi {
   ///
   /// [filename] should include the extension, e.g. `"photo.jpg"`.
   /// [mimeType] is optional but recommended, e.g. `"image/jpeg"`.
+  /// [user] identifies the end-user. Omit in proxy mode.
   Future<FileUploadResult> upload({
     required Uint8List bytes,
     required String filename,
-    required String user,
+    String? user,
     String? mimeType,
   }) async {
+    final token = await _client.resolveToken();
     final uri = _client.buildUri('/files/upload');
     final request = http.MultipartRequest('POST', uri)
-      ..headers['Authorization'] = 'Bearer ${_client.apiKey}'
-      ..fields['user'] = user
+      ..headers['Authorization'] = 'Bearer $token'
       ..files.add(http.MultipartFile.fromBytes(
         'file',
         bytes,
         filename: filename,
         contentType: mimeType != null ? _mediaType(mimeType) : null,
       ));
+
+    if (user != null) request.fields['user'] = user;
 
     final http.StreamedResponse streamed;
     try {
@@ -54,12 +57,13 @@ class FilesApi {
   ///
   /// Set [asAttachment] to `true` to force a download disposition.
   Future<Uint8List> preview(String fileId, {bool asAttachment = false}) async {
+    final token = await _client.resolveToken();
     final params = asAttachment ? {'as_attachment': 'true'} : null;
     final uri = _client.buildUri('/files/$fileId/preview', params);
     final response = await _client.httpClient.get(
       uri,
       headers: {
-        'Authorization': 'Bearer ${_client.apiKey}',
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {

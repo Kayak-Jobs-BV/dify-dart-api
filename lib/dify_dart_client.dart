@@ -2,30 +2,41 @@
 ///
 /// Works on all platforms (mobile, web, desktop, server).
 ///
-/// ## Quick start
+/// ## Quick start — proxy mode (recommended for Flutter apps)
+///
+/// Route requests through your own backend so the Dify API key is never
+/// exposed to end-users. The proxy validates the JWT, injects the `user`
+/// field, and forwards to Dify.
 ///
 /// ```dart
 /// import 'package:dify_dart_client/dify_dart_client.dart';
 ///
+/// final dify = DifyClient.proxy(
+///   baseUrl: 'https://your-proxy.example.com/v1',
+///   jwtTokenFactory: () async => supabase.auth.currentSession!.accessToken,
+/// );
+///
+/// // Streaming chat — no `user` needed, proxy injects it
+/// await for (final event in dify.chat.sendMessageStream(query: 'Hello!')) {
+///   if (event is MessageChunkEvent) print(event.answer);
+/// }
+///
+/// dify.close();
+/// ```
+///
+/// ## Direct mode (server / trusted environment only)
+///
+/// ```dart
 /// final dify = DifyClient(
 ///   baseUrl: 'https://api.dify.ai/v1',
 ///   apiKey: 'your-api-key',
 /// );
 ///
-/// // Blocking chat
 /// final response = await dify.chat.sendMessage(
 ///   query: 'Hello!',
 ///   user: 'user-1',
 /// );
 /// print(response.answer);
-///
-/// // Streaming chat
-/// await for (final event in dify.chat.sendMessageStream(
-///   query: 'Hello!',
-///   user: 'user-1',
-/// )) {
-///   if (event is MessageChunkEvent) print(event.answer);
-/// }
 ///
 /// dify.close();
 /// ```

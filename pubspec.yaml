@@ -1,6 +1,6 @@
 name: dify_dart_client
 description: A pure Dart client for the Dify API. Works on all platforms (mobile, web, desktop, server).
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/your-org/dify-dart-client
 
 environment:

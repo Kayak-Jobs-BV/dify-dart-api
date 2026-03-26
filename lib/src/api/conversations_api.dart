@@ -14,47 +14,51 @@ class ConversationsApi {
   // --------------------------------------------------------------------------
 
   /// Returns a paginated list of conversations for [user].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<ConversationsPage> list({
-    required String user,
+    String? user,
     String? lastId,
     int limit = 20,
     String sortBy = '-updated_at',
   }) async {
     final params = {
-      'user': user,
+      if (user != null) 'user': user,
       'limit': limit.toString(),
       'sort_by': sortBy,
       if (lastId != null) 'last_id': lastId,
     };
-    final json =
-        await _client.get('/conversations', queryParameters: params);
+    final json = await _client.get('/conversations', queryParameters: params);
     return ConversationsPage.fromJson(json);
   }
 
   /// Deletes [conversationId] for [user].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<void> delete({
     required String conversationId,
-    required String user,
+    String? user,
   }) async {
     await _client.delete(
       '/conversations/$conversationId',
-      body: {'user': user},
+      body: {if (user != null) 'user': user},
     );
   }
 
   /// Renames [conversationId].
   ///
   /// Pass either [name] or set [autoGenerate] to `true`.
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<Conversation> rename({
     required String conversationId,
-    required String user,
+    String? user,
     String? name,
     bool autoGenerate = false,
   }) async {
     final json = await _client.post(
       '/conversations/$conversationId/name',
       body: {
-        'user': user,
+        if (user != null) 'user': user,
         if (name != null) 'name': name,
         'auto_generate': autoGenerate,
       },
@@ -67,15 +71,17 @@ class ConversationsApi {
   // --------------------------------------------------------------------------
 
   /// Retrieves variables captured during [conversationId].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<ConversationVariablesPage> getVariables({
     required String conversationId,
-    required String user,
+    String? user,
     String? lastId,
     int limit = 20,
     String? variableName,
   }) async {
     final params = {
-      'user': user,
+      if (user != null) 'user': user,
       'limit': limit.toString(),
       if (lastId != null) 'last_id': lastId,
       if (variableName != null) 'variable_name': variableName,
@@ -88,15 +94,20 @@ class ConversationsApi {
   }
 
   /// Updates a single [variableId] inside [conversationId].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<ConversationVariable> updateVariable({
     required String conversationId,
     required String variableId,
     required dynamic value,
-    required String user,
+    String? user,
   }) async {
     final json = await _client.put(
       '/conversations/$conversationId/variables/$variableId',
-      body: {'value': value, 'user': user},
+      body: {
+        'value': value,
+        if (user != null) 'user': user,
+      },
     );
     return ConversationVariable.fromJson(json);
   }
@@ -106,31 +117,34 @@ class ConversationsApi {
   // --------------------------------------------------------------------------
 
   /// Returns paginated chat history for [conversationId].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<MessagesPage> getMessages({
     required String conversationId,
-    required String user,
+    String? user,
     String? firstId,
     int limit = 20,
   }) async {
     final params = {
       'conversation_id': conversationId,
-      'user': user,
+      if (user != null) 'user': user,
       'limit': limit.toString(),
       if (firstId != null) 'first_id': firstId,
     };
-    final json =
-        await _client.get('/messages', queryParameters: params);
+    final json = await _client.get('/messages', queryParameters: params);
     return MessagesPage.fromJson(json);
   }
 
   /// Returns suggested follow-up questions for [messageId].
+  ///
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<List<String>> getSuggestedQuestions({
     required String messageId,
-    required String user,
+    String? user,
   }) async {
     final json = await _client.get(
       '/messages/$messageId/suggested',
-      queryParameters: {'user': user},
+      queryParameters: {if (user != null) 'user': user},
     );
     return (json['data'] as List<dynamic>).map((e) => e as String).toList();
   }
@@ -138,16 +152,17 @@ class ConversationsApi {
   /// Submits feedback for [messageId].
   ///
   /// [rating] is `"like"`, `"dislike"`, or `null` to revoke.
+  /// [user] is omitted in proxy mode — the proxy resolves the user from the JWT.
   Future<void> submitFeedback({
     required String messageId,
-    required String user,
+    String? user,
     String? rating,
     String? content,
   }) async {
     await _client.post(
       '/messages/$messageId/feedbacks',
       body: {
-        'user': user,
+        if (user != null) 'user': user,
         'rating': rating,
         if (content != null) 'content': content,
       },
